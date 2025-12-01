@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashlight App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: white;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            transition: background-color 0.5s;
+        }
+
+        .container {
+            text-align: center;
+            z-index: 10;
+            padding: 20px;
+            border-radius: 20px;
+            background-color: rgba(0, 0, 0, 0.7);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+            max-width: 90%;
+            width: 400px;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .flashlight-status {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            padding: 10px;
+            border-radius: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .flashlight-btn {
+            background-color: #ffcc00;
+            color: #121212;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.5);
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .flashlight-btn:hover {
+            background-color: #ffd633;
+            transform: scale(1.05);
+        }
+
+        .flashlight-btn:active {
+            transform: scale(0.95);
+        }
+
+        .flashlight-btn.off {
+            background-color: #666;
+            box-shadow: 0 0 20px rgba(102, 102, 102, 0.5);
+        }
+
+        .flashlight-btn.off:hover {
+            background-color: #777;
+        }
+
+        .instructions {
+            margin-top: 30px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #aaa;
+        }
+
+        .light-beam {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .light-beam.active {
+            opacity: 1;
+        }
+
+        .light-beam::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 70%);
+            border-radius: 50%;
+            filter: blur(10px);
+        }
+
+        .battery-indicator {
+            width: 100%;
+            height: 20px;
+            background-color: #333;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .battery-level {
+            height: 100%;
+            width: 80%;
+            background: linear-gradient(to right, #4CAF50, #8BC34A, #CDDC39, #FFEB3B, #FFC107, #FF9800, #FF5722);
+            border-radius: 10px;
+            transition: width 5s linear;
+        }
+
+        .battery-text {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="light-beam" id="lightBeam"></div>
+    
+    <div class="container">
+        <h1>🔦 Flashlight App</h1>
+        
+        <div class="flashlight-status" id="status">
+            Flashlight is OFF
+        </div>
+        
+        <button class="flashlight-btn" id="toggleBtn">
+            TURN ON FLASHLIGHT
+        </button>
+        
+        <div class="battery-indicator">
+            <div class="battery-level" id="batteryLevel"></div>
+            <div class="battery-text" id="batteryText">80%</div>
+        </div>
+        
+        <div class="instructions">
+            <p>Tap the button to toggle the flashlight</p>
+            <p>Move your device to control the light direction</p>
+            <p>Battery simulation: Light drains battery over time</p>
+        </div>
+    </div>
+
+    <script>
+        // Get DOM elements
+        const toggleBtn = document.getElementById('toggleBtn');
+        const status = document.getElementById('status');
+        const lightBeam = document.getElementById('lightBeam');
+        const batteryLevel = document.getElementById('batteryLevel');
+        const batteryText = document.getElementById('batteryText');
+        
+        // App state
+        let isFlashlightOn = false;
+        let battery = 80;
+        let batteryInterval;
+        
+        // Toggle flashlight function
+        function toggleFlashlight() {
+            isFlashlightOn = !isFlashlightOn;
+            
+            if (isFlashlightOn) {
+                // Turn on flashlight
+                document.body.style.backgroundColor = '#000';
+                status.textContent = 'Flashlight is ON';
+                toggleBtn.textContent = 'TURN OFF FLASHLIGHT';
+                toggleBtn.classList.remove('off');
+                lightBeam.classList.add('active');
+                
+                // Start battery drain
+                startBatteryDrain();
+                
+                // Request device orientation permission for mobile
+                if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                    DeviceOrientationEvent.requestPermission()
+                        .then(permissionState => {
+                            if (permissionState === 'granted') {
+                                window.addEventListener('deviceorientation', handleOrientation);
+                            }
+                        })
+                        .catch(console.error);
+                } else {
+                    window.addEventListener('deviceorientation', handleOrientation);
+                }
+            } else {
+                // Turn off flashlight
+                document.body.style.backgroundColor = '#121212';
+                status.textContent = 'Flashlight is OFF';
+                toggleBtn.textContent = 'TURN ON FLASHLIGHT';
+                toggleBtn.classList.add('off');
+                lightBeam.classList.remove('active');
+                
+                // Stop battery drain
+                stopBatteryDrain();
+                
+                // Remove orientation listener
+                window.removeEventListener('deviceorientation', handleOrientation);
+            }
+        }
+        
+        // Handle device orientation for moving the light beam
+        function handleOrientation(event) {
+            const beta = event.beta;  // -180 to 180 (front-back tilt)
+            const gamma = event.gamma; // -90 to 90 (left-right tilt)
+            
+            // Calculate position based on device tilt
+            const x = ((gamma + 90) / 180) * 100;
+            const y = ((beta + 180) / 360) * 100;
+            
+            // Update light beam position
+            lightBeam.style.background = `radial-gradient(circle at ${x}% ${y}%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 70%)`;
+        }
+        
+        // Battery simulation functions
+        function startBatteryDrain() {
+            batteryInterval = setInterval(() => {
+                if (battery > 0) {
+                    battery -= 1;
+                    updateBatteryDisplay();
+                    
+                    // If battery runs out, turn off flashlight
+                    if (battery <= 0) {
+                        toggleFlashlight();
+                        battery = 0;
+                    }
+                }
+            }, 1000);
+        }
+        
+        function stopBatteryDrain() {
+            clearInterval(batteryInterval);
+            
+            // Slowly recharge when not in use
+            const rechargeInterval = setInterval(() => {
+                if (battery < 100 && !isFlashlightOn) {
+                    battery += 0.5;
+                    updateBatteryDisplay();
+                } else {
+                    clearInterval(rechargeInterval);
+                }
+            }, 1000);
+        }
+        
+        function updateBatteryDisplay() {
+            batteryLevel.style.width = `${battery}%`;
+            batteryText.textContent = `${Math.round(battery)}%`;
+            
+            // Change battery color based on level
+            if (battery > 50) {
+                batteryLevel.style.background = 'linear-gradient(to right, #4CAF50, #8BC34A, #CDDC39)';
+            } else if (battery > 20) {
+                batteryLevel.style.background = 'linear-gradient(to right, #FFEB3B, #FFC107)';
+            } else {
+                batteryLevel.style.background = 'linear-gradient(to right, #FF9800, #FF5722)';
+            }
+        }
+        
+        // Add event listener to toggle button
+        toggleBtn.addEventListener('click', toggleFlashlight);
+        
+        // Initialize battery display
+        updateBatteryDisplay();
+        
+        // Add touch/mouse move effect for desktop
+        document.addEventListener('mousemove', (e) => {
+            if (isFlashlightOn) {
+                const x = (e.clientX / window.innerWidth) * 100;
+                const y = (e.clientY / window.innerHeight) * 100;
+                
+                lightBeam.style.background = `radial-gradient(circle at ${x}% ${y}%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 70%)`;
+            }
+        });
+        
+        // Add touch move effect for mobile
+        document.addEventListener('touchmove', (e) => {
+            if (isFlashlightOn) {
+                const touch = e.touches[0];
+                const x = (touch.clientX / window.innerWidth) * 100;
+                const y = (touch.clientY / window.innerHeight) * 100;
+                
+                lightBeam.style.background = `radial-gradient(circle at ${x}% ${y}%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 70%)`;
+            }
+        }, { passive: true });
+    </script>
+</body>
+</html>
